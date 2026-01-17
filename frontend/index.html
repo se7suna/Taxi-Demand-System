@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>城市出租车需求高峰识别与可视化查询系统</title>
+    <script type="text/javascript" src="https://api.map.baidu.com/api?v=3.0&ak=3Dj8vxmtOBbxAdBYMqu75uMCp9QpIEik"></script>
+    <script type="text/javascript" src="https://api.map.baidu.com/library/Heatmap/2.0/src/Heatmap_min.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>城市出租车需求高峰识别与可视化查询系统</h1>
+            <p>纽约市出租车需求分析 - 时间轴与热力图可视化</p>
+        </div>
+
+        <div class="main-content">
+            <!-- 左侧控制面板 -->
+            <div class="panel">
+                <h2>时间范围选择</h2>
+                
+                <div class="controls">
+                    <div class="control-group">
+                        <label>特别时间段</label>
+                        <select id="slotType" onchange="onSlotTypeChange()">
+                            <option value="">-- 选择时间段 --</option>
+                            <option value="morning_rush">早高峰 (07:00-09:00)</option>
+                            <option value="evening_rush">晚高峰 (17:00-19:00)</option>
+                            <option value="normal">正常时段 (09:00-17:00)</option>
+                            <option value="night">夜间时段 (19:00-23:00)</option>
+                        </select>
+                    </div>
+
+                    <div class="control-group">
+                        <label>具体时间范围</label>
+                        <input type="time" id="startTime" onchange="onTimeRangeChange()">
+                        <br><br>
+                        <input type="time" id="endTime" onchange="onTimeRangeChange()">
+                    </div>
+
+                    <div class="control-group">
+                        <button id="queryBtn" onclick="queryHeatmap()">查询需求热力图</button>
+                    </div>
+
+                    <div class="control-group">
+                        <button id="refreshTimelineBtn" onclick="loadTimeline()">刷新时间轴</button>
+                    </div>
+                </div>
+
+                <div id="status" class="status info">
+                    准备就绪
+                </div>
+            </div>
+
+            <!-- 右侧地图面板（包含时间轴） -->
+            <div class="panel">
+                <h2>出租车需求热力图</h2>
+                <div class="map-container-wrapper">
+                    <div id="mapContainer" class="map-container"></div>
+                    <div id="timelineHorizontal" class="timeline-horizontal">
+                        <h3>需求时间轴（过去24小时）</h3>
+                        <div id="timelineBars" class="timeline-bars">
+                            <div class="loading">加载中...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="coordinate_convert.js"></script>
+    <script>
+        window.API_BASE_URL = 'http://localhost:8000/api';
+
+        window.updateStatus = function(message, type = 'info') {
+            const statusEl = document.getElementById('status');
+            if (statusEl) {
+                statusEl.textContent = message;
+                statusEl.className = `status ${type}`;
+            }
+        };
+    </script>
+    <script src="timeline.js"></script>
+    <script src="heatmap.js"></script>
+    <script>
+        function onSlotTypeChange() {
+            document.getElementById('startTime').value = '';
+            document.getElementById('endTime').value = '';
+        }
+
+        function onTimeRangeChange() {
+            document.getElementById('slotType').value = '';
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            function waitForBaiduMap() {
+                if (typeof BMap !== 'undefined') {
+                    try {
+                        if (typeof window.initMap === 'function') {
+                            window.initMap();
+                        } else {
+                            console.error('initMap函数未定义');
+                            if (typeof window.updateStatus === 'function') {
+                                window.updateStatus('地图初始化函数未加载', 'error');
+                            }
+                        }
+                        if (typeof window.loadTimeline === 'function') {
+                            window.loadTimeline();
+                        }
+                        if (typeof window.updateStatus === 'function') {
+                            window.updateStatus('系统已初始化', 'success');
+                        }
+                    } catch (error) {
+                        console.error('初始化失败:', error);
+                        if (typeof window.updateStatus === 'function') {
+                            window.updateStatus('初始化失败: ' + error.message, 'error');
+                        }
+                    }
+                } else {
+                    setTimeout(waitForBaiduMap, 100);
+                }
+            }
+            
+            if (typeof wgs84ToBd09 === 'undefined') {
+                console.error('坐标转换函数未加载');
+                if (typeof window.updateStatus === 'function') {
+                    window.updateStatus('坐标转换函数未加载，请检查coordinate_convert.js', 'error');
+                }
+                return;
+            }
+            
+            waitForBaiduMap();
+        });
+    </script>
+</body>
+</html>
